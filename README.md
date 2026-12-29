@@ -1,10 +1,10 @@
 # Finch
 
-**Only remember part of a filename? Start typing.**
+**Finding one PDF shouldn't be a whole side quest.**
 
-Finch is a lightweight Windows file explorer built in Rust. Press **Ctrl+F** and watch the list of files in your current folder shrink with each letter. Looking for the latest revision? Click **Date modified** to bring the newest files to the top.
+The plan for Finch is simple. Open folders faster than File Explorer, find files by name faster than Windows Search, and use less RAM doing it. That's the goal for the full release. We'll bring the benchmark receipts.
 
-Sort by name and numbered files line up the way you expect — **Draft 1, Draft 2, Draft 10**. Finch keeps folders first and remembers your sort order as you browse. The whole demo runs from a single Windows executable, with no installation required.
+For now, v0.15 is a Rust prototype you can run from a single .exe. Open Downloads, hit **Ctrl+F**, type `final`, and sort by **Date modified** to see which of your 12 “final” drafts is actually final.
 
 **[Download Finch v0.15 for Windows x64](https://github.com/mightyxdrip-lgtm/Finch/releases/download/v0.15/Finch-v0.15.exe)** · [Release notes](https://github.com/mightyxdrip-lgtm/Finch/releases/tag/v0.15)
 
