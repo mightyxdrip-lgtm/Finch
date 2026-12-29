@@ -1,6 +1,10 @@
 # Finch
 
-A small Windows file browser built in Rust. Browse folders, filter filenames as you type, and sort by name, date, type, or size. Numbered files stay in natural order, so Draft 2 comes before Draft 10.
+**Only remember part of a filename? Start typing.**
+
+Finch is a lightweight Windows file explorer built in Rust. Press **Ctrl+F** and watch the list of files in your current folder shrink with each letter. Looking for the latest revision? Click **Date modified** to bring the newest files to the top.
+
+Sort by name and numbered files line up the way you expect — **Draft 1, Draft 2, Draft 10**. Finch keeps folders first and remembers your sort order as you browse. The whole demo runs from a single Windows executable, with no installation required.
 
 **[Download Finch v0.15 for Windows x64](https://github.com/mightyxdrip-lgtm/Finch/releases/download/v0.15/Finch-v0.15.exe)** · [Release notes](https://github.com/mightyxdrip-lgtm/Finch/releases/tag/v0.15)
 
