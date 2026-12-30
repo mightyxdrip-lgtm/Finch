@@ -1,43 +1,51 @@
 # Finch
 
-**Finding one PDF shouldn't be a whole side quest.**
+**Finding one file or folder shouldn't be a quest of its own.**
 
-The plan for Finch is simple. Open folders faster than File Explorer, find files by name faster than Windows Search, and use less RAM doing it. That's the goal for the full release. We'll bring the benchmark receipts.
+The plan for Finch is pretty simple: find files by their name faster than Windows Search, and open files and folders faster than File Explorer, while using less RAM than both. That's the goal for the full release. I'll bring the benchmark receipts soon as well.
 
-For now, v0.15 is a Rust prototype you can run from a single .exe. Open Downloads, hit **Ctrl+F**, type `final`, and sort by **Date modified** to see which of your 12 “final” drafts is actually final.
+For now, Finch v0.15 is a prototype I wrote in Rust. The whole thing runs from a single `.exe`.
 
 **[Download Finch v0.15 for Windows x64](https://github.com/mightyxdrip-lgtm/Finch/releases/download/v0.15/Finch-v0.15.exe)** · [Release notes](https://github.com/mightyxdrip-lgtm/Finch/releases/tag/v0.15)
 
 ![Finch v0.15 showing sample project files sorted by name](Finch-v0.15.png)
 
-## Try the demo
+## Trying it out
 
-Run the standalone executable on a 64-bit Windows PC with DirectX 12. It opens your user folder. You can also pass a folder path as the first argument.
+You'll need 64-bit Windows and DirectX 12. Run the `.exe` and Finch will open your user folder. If you want it to open somewhere else, you can pass the folder path as the first argument.
 
-| Action | Control |
+Say you've got 12 drafts in Downloads and somehow all 12 have `final` in the name. Open Downloads in Finch, hit **Ctrl+F**, type `final` and sort by **Date modified** to see which one you saved last.
+
+| What you want to do | How to do it |
 | --- | --- |
-| Open a folder or launch a file in its default app | Double-click a row |
-| Jump to a path | Ctrl+L, type the path, then Enter |
-| Filter this folder by name | Ctrl+F |
-| Clear the filter | Esc |
-| Reverse the sort order | Click the active column heading |
-| Reload the folder | F5 |
+| Open a folder or launch a file in its default app | Double-click its row |
+| Go straight to a folder | Press **Ctrl+L**, type the path and hit **Enter** |
+| Filter the current folder by name | Press **Ctrl+F** |
+| Clear the filter | Press **Esc** |
+| Reverse the sort order | Click the column heading you're already sorting by |
+| Refresh the folder | Press **F5** |
 
-Folders stay first in either direction. The sort order carries over when you navigate or refresh.
+Folders always show up first, whichever way you sort. Finch keeps the same sort order when you open another folder or refresh.
 
-This prototype searches the current folder only. It skips hidden and system entries and has no commands to edit, move, or delete files.
+Right now, **Ctrl+F** only searches the folder you have open. So if those drafts are in `Downloads\School`, searching `Downloads` won't find them. You'll have to open `School` first.
 
-## Build from source
+Finch skips hidden and system files and folders. You can't edit, move or delete files from Finch in this version.
 
-Use stable Rust for Windows x64 (MSVC), the Visual Studio C++ Build Tools, and the Windows SDK. Run these commands in the repository root.
+## Building from source
+
+You'll need stable Rust for Windows x64 (MSVC), the Visual Studio C++ Build Tools and the Windows SDK.
+
+From the root of the repo, run both commands in order.
 
 ```powershell
 cargo test --release --locked
 cargo build --release --locked
 ```
 
-The executable is written to `target\release\finch.exe`. The optional large-folder test uses a separate benchmark fixture and is skipped by default.
+You'll find the executable at `target\release\finch.exe`.
 
-## AI usage
+The large-folder test is optional and uses a separate benchmark fixture, so it's skipped by default.
 
-I wrote Finch's code myself. I used OpenAI Codex to recheck my code for bugs, help with some debugging, and format my code. I also used Codex to write the README and project descriptions.
+## How I used AI
+
+I wrote Finch's code myself. I used OpenAI Codex to double-check my code for bugs, help me debug a few things and format the code.
