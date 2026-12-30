@@ -37,3 +37,7 @@ cargo build --release --locked
 ```
 
 The executable is written to `target\release\finch.exe`. The optional large-folder test uses a separate benchmark fixture and is skipped by default.
+
+## AI usage
+
+I wrote Finch's code myself. I used OpenAI Codex to recheck my code for bugs, help with some debugging, and format my code. I also used Codex to write the README and project descriptions.
