@@ -626,7 +626,7 @@ dependencies = [
 
 [[package]]
 name = "finch"
-version = "0.15.0"
+version = "0.67.0"
 dependencies = [
  "chrono",
  "eframe",

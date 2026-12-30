@@ -5,6 +5,8 @@ mod shell;
 #[cfg(test)]
 mod tests;
 mod view;
+mod window;
+use window::WindowTabs;
 
 use eframe::egui::*;
 use engine::{Query, Rows, Sort};
@@ -21,7 +23,7 @@ fn item_count(count: usize) -> String {
     }
 }
 
-// Wake the window when the result arrives. A new folder can drop its receiver.
+// Redraw when the worker sends a result. Navigating away can drop the receiver.
 fn background<T: Send + 'static>(
     ctx: &Context,
     job: impl FnOnce() -> T + Send + 'static,
@@ -36,7 +38,7 @@ fn background<T: Send + 'static>(
     rx
 }
 
-// Leave unfinished jobs in place. Clear the receiver on success or disconnect.
+// Keep the receiver while the worker is still running.
 fn completed<T>(pending: &mut Option<Receiver<T>>) -> Option<Result<T, mpsc::TryRecvError>> {
     let result = pending.as_ref()?.try_recv();
     if matches!(result, Err(mpsc::TryRecvError::Empty)) {
@@ -47,13 +49,17 @@ fn completed<T>(pending: &mut Option<Receiver<T>>) -> Option<Result<T, mpsc::Try
 }
 
 struct Tab {
+    // Keep scroll and text input state attached to this tab when another closes.
+    id: usize,
     path: PathBuf,
     back: Vec<PathBuf>,
     forward: Vec<PathBuf>,
 }
 impl Tab {
     fn new(path: PathBuf) -> Self {
+        static NEXT_ID: std::sync::atomic::AtomicUsize = std::sync::atomic::AtomicUsize::new(0);
         Self {
+            id: NEXT_ID.fetch_add(1, std::sync::atomic::Ordering::Relaxed),
             path,
             back: vec![],
             forward: vec![],
@@ -62,6 +68,10 @@ impl Tab {
 }
 
 struct App {
+    open_tab: Option<PathBuf>,
+    places: Vec<(&'static str, PathBuf)>,
+    recursive: bool,
+    cancel: std::sync::Arc<std::sync::atomic::AtomicBool>,
     ctx: Context,
     tab: Tab,
     address: String,
@@ -80,7 +90,11 @@ impl App {
         ctx.set_theme(Theme::Light);
         let mut app = Self {
             ctx,
+            open_tab: None,
             tab: Tab::new(root),
+            places: shell::places(),
+            recursive: false,
+            cancel: Default::default(),
             address: String::new(),
             query: Query::default(),
             sort: Sort::Name,
@@ -106,7 +120,14 @@ impl App {
         self.rows.clear();
         self.selected = None;
         self.reset_scroll = true;
-        self.pending = Some(background(&self.ctx, move || engine::read_folder(&path)));
+        self.cancel
+            .store(true, std::sync::atomic::Ordering::Relaxed);
+        self.cancel = Default::default();
+        let cancel = self.cancel.clone();
+        let recursive = self.recursive;
+        self.pending = Some(background(&self.ctx, move || {
+            engine::read_folder(&path, recursive, &cancel)
+        }));
     }
     fn poll(&mut self) {
         if let Some(result) = completed(&mut self.pending) {
@@ -152,6 +173,7 @@ impl App {
             tab.back.push(std::mem::replace(&mut tab.path, path));
             tab.forward.clear();
         }
+        self.recursive = false;
         self.query = Query::default();
         self.reload();
     }
@@ -164,6 +186,7 @@ impl App {
         };
         if let Some(path) = from.pop() {
             to.push(std::mem::replace(&mut tab.path, path));
+            self.recursive = false;
             self.query = Query::default();
             self.reload();
         }
@@ -180,10 +203,10 @@ impl App {
     }
 }
 
-impl eframe::App for App {
-    fn ui(&mut self, ui: &mut Ui, _: &mut eframe::Frame) {
-        self.poll();
-        self.draw(ui);
+impl Drop for App {
+    fn drop(&mut self) {
+        self.cancel
+            .store(true, std::sync::atomic::Ordering::Relaxed);
     }
 }
 
@@ -194,9 +217,9 @@ fn main() -> eframe::Result {
         .unwrap_or_else(shell::home);
     let root = std::path::absolute(&path).unwrap_or(path);
     eframe::run_native(
-        "Finch v0.15",
+        "Finch v0.67",
         native_options(),
-        Box::new(move |cc| Ok(Box::new(App::new(cc.egui_ctx.clone(), root)))),
+        Box::new(move |cc| Ok(Box::new(WindowTabs::new(cc.egui_ctx.clone(), root)))),
     )
 }
 
@@ -205,7 +228,7 @@ fn native_options() -> eframe::NativeOptions {
         wgpu_options: backdrop::renderer(),
         dithering: false,
         viewport: ViewportBuilder::default()
-            .with_inner_size([930., 580.])
+            .with_inner_size([1160., 680.])
             .with_min_inner_size([640., 360.]),
         ..Default::default()
     }

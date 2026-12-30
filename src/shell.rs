@@ -56,3 +56,16 @@ pub fn short_name(path: &Path) -> String {
         .to_string_lossy()
         .into_owned()
 }
+pub fn places() -> Vec<(&'static str, PathBuf)> {
+    [
+        ("Desktop", FOLDERID_Desktop),
+        ("Downloads", FOLDERID_Downloads),
+        ("Documents", FOLDERID_Documents),
+        ("Pictures", FOLDERID_Pictures),
+        ("Music", FOLDERID_Music),
+        ("Videos", FOLDERID_Videos),
+    ]
+    .into_iter()
+    .filter_map(|(n, id)| known_path(&id, KF_FLAG_DONT_VERIFY).map(|p| (n, p)))
+    .collect()
+}
