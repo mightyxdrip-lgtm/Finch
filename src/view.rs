@@ -203,4 +203,157 @@ impl App {
             if self.sort == sort {
                 let blue = Color32::from_rgb(19, 89, 155);
                 text(ui.painter(), head, col, title, blue);
-                let mid = area.right_center(
+                let mid = area.right_center() - vec2(16., 0.);
+                let dy = if self.descending { 2. } else { -2. };
+                ui.painter().line_segment(
+                    [mid + vec2(-4., -dy), mid + vec2(0., dy)],
+                    Stroke::new(1.5, blue),
+                );
+                ui.painter().line_segment(
+                    [mid + vec2(0., dy), mid + vec2(4., -dy)],
+                    Stroke::new(1.5, blue),
+                );
+            } else {
+                text(ui.painter(), head, col, title, muted);
+            }
+        }
+        let height = (ui.available_height() - 34.).max(32.);
+        let mut list = ScrollArea::vertical()
+            .auto_shrink([false, false])
+            .max_height(height);
+        if std::mem::take(&mut self.reset_scroll) {
+            list = list.vertical_scroll_offset(0.);
+        }
+        let mut open = None;
+        let mut location = None;
+        if self.rows.is_empty() {
+            let (area, _) = ui.allocate_exact_size(vec2(width, height), Sense::hover());
+            if self.pending.is_none() && self.error.is_none() {
+                let msg = if self.query.filter != engine::Filter::All {
+                    "No matches. Try All items."
+                } else if self.query.text.is_empty() {
+                    "This folder is empty"
+                } else {
+                    "No matching items"
+                };
+                ui.painter().text(
+                    area.center(),
+                    Align2::CENTER_CENTER,
+                    msg,
+                    FontId::proportional(15.),
+                    muted,
+                );
+            }
+            return;
+        }
+        list.show_rows(ui, 26., self.rows.len(), |ui, range| {
+            for index in range {
+                let entry = &self.rows[index];
+                let (row, response) = ui.allocate_exact_size(vec2(width, 26.), Sense::click());
+                if response.clicked() {
+                    self.selected = Some(index);
+                }
+                if response.secondary_clicked() {
+                    self.selected = Some(index);
+                }
+                response.context_menu(|ui| {
+                    if ui.button("Open").clicked() {
+                        open = Some(index);
+                        ui.close();
+                    }
+                    if entry.dir && ui.button("Open in new tab").clicked() {
+                        self.open_tab = Some(entry.path());
+                        ui.close();
+                    }
+                    if ui.button("Open file location").clicked() {
+                        location = Some(entry.parent.to_path_buf());
+                        ui.close();
+                    }
+                    if ui.button("Copy path").clicked() {
+                        ui.ctx().copy_text(entry.path().display().to_string());
+                        ui.close();
+                    }
+                });
+                if response.middle_clicked() && entry.dir {
+                    self.open_tab = Some(entry.path());
+                }
+                if response.double_clicked() {
+                    open = Some(index);
+                }
+                let p = ui.painter();
+                if self.selected == Some(index) {
+                    p.rect_filled(row, 2, Color32::from_rgb(210, 233, 255));
+                } else if response.hovered() {
+                    p.rect_filled(row, 2, Color32::from_gray(244));
+                }
+                let color = if entry.dir {
+                    Color32::from_rgb(19, 89, 155)
+                } else {
+                    Color32::from_gray(30)
+                };
+                let mut name = entry.name.to_string_lossy();
+                if self.recursive && entry.parent.as_ref() != self.root() {
+                    let parent = entry
+                        .parent
+                        .strip_prefix(self.root())
+                        .unwrap_or(&entry.parent);
+                    name =
+                        std::borrow::Cow::Owned(format!("{}    ·    {}", name, parent.display()));
+                }
+                draw_icon(
+                    p,
+                    pos2(row.left() + 17., row.center().y),
+                    entry.dir,
+                    entry.extension(),
+                    1.,
+                );
+                text(p, row, 0, &name, color);
+                text(p, row, 1, &entry.date(), muted);
+                text(p, row, 2, &entry.kind(), muted);
+                if !entry.dir {
+                    text(p, row, 3, &bytes(entry.size), muted);
+                }
+                response.on_hover_ui(|ui| {
+                    ui.label(entry.path().display().to_string());
+                });
+            }
+        });
+        if let Some(path) = location {
+            self.go(path);
+        } else if let Some(index) = open {
+            self.open(index);
+        }
+    }
+}
+
+fn select_text(response: &Response, len: usize) {
+    response.request_focus();
+    if let Some(mut state) = TextEdit::load_state(&response.ctx, response.id) {
+        state.cursor.set_char_range(Some(text::CCursorRange::two(
+            text::CCursor::new(0),
+            text::CCursor::new(len),
+        )));
+        state.store(&response.ctx, response.id);
+    }
+}
+
+pub fn draw_icon(p: &Painter, center: Pos2, folder: bool, ext: &str, scale: f32) {
+    let rect = |x, y, w, h| Rect::from_min_size(center + vec2(x, y) * scale, vec2(w, h) * scale);
+    if folder {
+        p.rect_filled(rect(-9., -7., 8., 5.), 2, Color32::from_rgb(226, 151, 35));
+        p.rect_filled(rect(-9., -5., 18., 12.), 2, Color32::from_rgb(247, 174, 39));
+        p.rect_filled(rect(-9., -3., 18., 10.), 2, Color32::from_rgb(255, 205, 81));
+        return;
+    }
+    let accent = match ext {
+        "pdf" => Color32::from_rgb(206, 70, 60),
+        "jpg" | "jpeg" | "png" | "svg" | "webp" => Color32::from_rgb(121, 84, 192),
+        "csv" | "xlsx" | "xls" => Color32::from_rgb(18, 139, 104),
+        "zip" | "rar" | "7z" => Color32::from_rgb(187, 118, 22),
+        _ => Color32::from_rgb(44, 116, 190),
+    };
+    p.rect_filled(rect(-6., -8., 12., 16.), 2, accent);
+    for (y, w) in [(-4., 8.), (-1., 8.), (2., 5.)] {
+        p.rect_filled(rect(-4., y, w, 1.), 1, Color32::WHITE);
+    }
+}
