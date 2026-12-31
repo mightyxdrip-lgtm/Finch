@@ -4,7 +4,7 @@
 
 The plan for Finch is pretty simple: find files by their name faster than Windows Search, and open files and folders faster than File Explorer, while using less RAM than both. That's the goal for the full release. I'll bring the benchmark receipts soon as well.
 
-For now, Finch v0.15 is a prototype I wrote in Rust. The whole thing runs from a single `.exe`.
+For now, Finch v0.67 is a prototype I wrote in Rust. The whole thing runs from a single `.exe`.
 
 **[Download Finch v0.15 for Windows x64](https://github.com/mightyxdrip-lgtm/Finch/releases/download/v0.15/Finch-v0.15.exe)** · [Release notes](https://github.com/mightyxdrip-lgtm/Finch/releases/tag/v0.15)
 
